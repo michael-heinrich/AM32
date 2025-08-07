@@ -375,7 +375,7 @@ uint16_t telem_ms_count;
 
 uint16_t VOLTAGE_DIVIDER = TARGET_VOLTAGE_DIVIDER; // 100k upper and 10k lower resistor in divider
 uint16_t
-    battery_voltage; // scale in volts * 10.  1260 is a battery voltage of 12.60
+    battery_voltage; // scale in volts * 100.  1260 is a battery voltage of 12.60
 char cell_count = 0;
 char brushed_direction_set = 0;
 
@@ -1882,6 +1882,7 @@ if(zero_crosses < 5){
 
         if (tenkhzcounter > LOOP_FREQUENCY_HZ) { // 1s sample interval 10000
             consumed_current += (actual_current << 16) / 360;
+            /*
             switch (dshot_extended_telemetry) {
 
             case 1:
@@ -1897,8 +1898,45 @@ if(zero_crosses < 5){
                 dshot_extended_telemetry = 1;
                 break;
             }
+            */
             tenkhzcounter = 0;
         }
+
+
+        switch(dshot_extended_telemetry) {
+            case DSHOT_EXT_TEL_INDEX_OFF:
+                send_extended_dshot = 0;
+                break;
+            
+            case DSHOT_EXT_TEL_INDEX_ERPM:
+                send_extended_dshot = 0;
+                break;
+
+            case DSHOT_EXT_TEL_INDEX_TEMPERATURE:
+                send_extended_dshot = DSHOT_EXT_TEL_KEY_TEMPERATURE | degrees_celsius;
+                break;
+
+            case DSHOT_EXT_TEL_INDEX_BATTERY_VOLTAGE:
+                // battery voltage is in volts * 100, divided by 25 to get volts * 4 (0.25V per unit)
+                send_extended_dshot = DSHOT_EXT_TEL_KEY_BATTERY_VOLTAGE | (uint8_t)(battery_voltage / 25);
+                break;
+
+            case DSHOT_EXT_TEL_INDEX_CURRENT:
+                // current is in amps * 100, divided by 50 to get amps * 2 (0.5A per unit)
+                send_extended_dshot = DSHOT_EXT_TEL_KEY_CURRENT | (uint8_t)(actual_current / 50);
+                break;
+
+            case DSHOT_EXT_TEL_INDEX_DBG1:
+            case DSHOT_EXT_TEL_INDEX_DBG2:
+            case DSHOT_EXT_TEL_INDEX_DBG3:
+            case DSHOT_EXT_TEL_INDEX_EVT:
+            default:
+                send_extended_dshot = 0;
+                break;
+        }
+
+
+
 
 #ifndef BRUSHED_MODE
 

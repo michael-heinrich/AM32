@@ -40,6 +40,7 @@ uint16_t dshot_frametime;
 uint16_t dshot_goodcounts;
 uint16_t dshot_badcounts;
 char dshot_extended_telemetry = 0;
+uint16_t dshot_enable_mask = 0;
 uint16_t send_extended_dshot = 0;
 uint16_t processtime = 0;
 uint16_t halfpulsetime = 0;
@@ -186,15 +187,18 @@ void computeDshotDMA()
                         //	NVIC_SystemReset();
                         break;
                     case 13:
-                        dshot_extended_telemetry = 1;
-                        send_extended_dshot = 0b111000000000;
-                        if (EDT_ARM_ENABLE == 1) {
+                        if (EDT_ARM_ENABLE == 1 || 1) {
                             EDT_ARMED = 1;
+                            dshot_enable_mask = DSHOT_EXT_TEL_ENABLE_ERPM_BM | 
+                                DSHOT_EXT_TEL_ENABLE_TEMPERATURE_BM |
+                                DSHOT_EXT_TEL_ENABLE_BATTERY_VOLTAGE_BM |
+                                DSHOT_EXT_TEL_ENABLE_CURRENT_BM;
                         }
                         break;
                     case 14:
-                        dshot_extended_telemetry = 0;
-                        send_extended_dshot = 0b111011111111;
+                        EDT_ARMED = 0;
+                        dshot_enable_mask = 0;
+
                         //	make_dshot_package();
                         break;
                     case 20:
@@ -221,7 +225,7 @@ void computeDshotDMA()
 
 void make_dshot_package(uint16_t com_time)
 {
-    if (send_extended_dshot > 0) {
+    if (EDT_ARMED && send_extended_dshot > 0) {
         dshot_full_number = send_extended_dshot;
         send_extended_dshot = 0;
     } else {
@@ -283,4 +287,17 @@ void make_dshot_package(uint16_t com_time)
     }
     gcr[buffer_padding] = 0;
 #endif
+
+    if (EDT_ARMED) {
+        // if EDT_ARMED is set, we select the next telemetry data to be sent
+        for(uint8_t i = 0; i < DSHOT_EXT_TEL_INDEX_EVT; i++) {
+            
+            uint8_t index_to_check = (i + dshot_extended_telemetry + 1) % DSHOT_EXT_TEL_INDEX_EVT;
+            uint8_t bit_to_check = (1 << index_to_check);
+            if (dshot_enable_mask & bit_to_check) {
+                dshot_extended_telemetry = index_to_check;
+                break;
+            }
+        }
+    }
 }

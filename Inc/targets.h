@@ -7,6 +7,8 @@
 // #define MP6531
 // #define TMOTOR55     // like iflight but with leds
 // #define TMOTOR45
+
+#define TMOTOR_G071
 // #define HGLRC
 // #define SISKIN
 // #define MAMBA_F50PRO
@@ -1987,6 +1989,19 @@
 #define SIXTY_FOUR_KB_MEMORY
 #endif
 
+
+#ifdef TMOTOR_G071
+#define FILE_NAME "TMOTOR_G071"
+#define FIRMWARE_NAME "T-Motor G071"
+#define DEAD_TIME 40
+#define MILLIVOLT_PER_AMP 67
+#define CURRENT_OFFSET 0
+#define TARGET_VOLTAGE_DIVIDER 110
+#define HARDWARE_GROUP_G0_H
+#define USE_SERIAL_TELEMETRY
+#define SIXTY_FOUR_KB_MEMORY
+#endif
+
 #ifdef  ST_G0_03_N_G071
 #define FILE_NAME "ST_G0_03_N_G071"
 #define FIRMWARE_NAME "ST_G0_03_N  "
@@ -2071,17 +2086,6 @@
 #define USE_LED_STRIP
 #endif
 
-#ifdef TMOTOR_G071
-#define FILE_NAME "TMOTOR_G071"
-#define FIRMWARE_NAME "T-Motor G071"
-#define DEAD_TIME 40
-#define MILLIVOLT_PER_AMP 67
-#define CURRENT_OFFSET 0
-#define TARGET_VOLTAGE_DIVIDER 110
-#define HARDWARE_GROUP_G0_H
-#define USE_SERIAL_TELEMETRY
-#define SIXTY_FOUR_KB_MEMORY
-#endif
 
 #ifdef IFLIGHT_BLITZ_N_G071
 #define FILE_NAME "IFLIGHT_BLITZ_N_G071"

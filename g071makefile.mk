@@ -35,6 +35,7 @@ CFLAGS_$(MCU) += \
 	-DLSI_VALUE=32000 \
 	-DHSI_VALUE=16000000 \
 	-DUSE_FULL_LL_DRIVER \
-	-DPREFETCH_ENABLE=1
+	-DPREFETCH_ENABLE=1 \
+	-DUSE_MAKE=1
 
 SRC_$(MCU) := $(foreach dir,$(SRC_DIR_$(MCU)),$(wildcard $(dir)/*.[cs]))
