@@ -120,9 +120,9 @@ void computeDshotDMA()
                 dshotcommand = tocheck; //  todo
             }
             if (tocheck == 0) {
-                if (EDT_ARM_ENABLE == 1) {
-                    EDT_ARMED = 0;
-                }
+                //if (EDT_ARM_ENABLE == 1) {
+                //    EDT_ARMED = 0;
+                //}
 #if DRONECAN_SUPPORT
                 if (DroneCAN_active()) {
                     // allow DroneCAN to override DShot input
@@ -187,15 +187,16 @@ void computeDshotDMA()
                         //	NVIC_SystemReset();
                         break;
                     case 13:
-                        if (EDT_ARM_ENABLE == 1 || 1) {
-                            EDT_ARMED = 1;
-                            dshot_enable_mask = DSHOT_EXT_TEL_ENABLE_ERPM_BM | 
-                                DSHOT_EXT_TEL_ENABLE_TEMPERATURE_BM |
-                                DSHOT_EXT_TEL_ENABLE_BATTERY_VOLTAGE_BM |
-                                DSHOT_EXT_TEL_ENABLE_CURRENT_BM;
-                        }
+                        play_tone_flag = 1;
+
+                        EDT_ARMED = 1;
+                        dshot_enable_mask = DSHOT_EXT_TEL_ENABLE_TEMPERATURE_BM |
+                            DSHOT_EXT_TEL_ENABLE_BATTERY_VOLTAGE_BM |
+                            DSHOT_EXT_TEL_ENABLE_CURRENT_BM;
+                            
                         break;
                     case 14:
+                        play_tone_flag = 2;
                         EDT_ARMED = 0;
                         dshot_enable_mask = 0;
 
@@ -290,14 +291,21 @@ void make_dshot_package(uint16_t com_time)
 
     if (EDT_ARMED) {
         // if EDT_ARMED is set, we select the next telemetry data to be sent
+        uint8_t found = 0;
         for(uint8_t i = 0; i < DSHOT_EXT_TEL_INDEX_EVT; i++) {
             
-            uint8_t index_to_check = (i + dshot_extended_telemetry + 1) % DSHOT_EXT_TEL_INDEX_EVT;
-            uint8_t bit_to_check = (1 << index_to_check);
+            uint8_t index_to_check = ((i + dshot_extended_telemetry + 1) % DSHOT_EXT_TEL_INDEX_EVT) + 1; // +1 because we start at 1
+            uint8_t bit_to_check = (1 << (index_to_check - 1)); // -1 because we start at 1, so index 1 is bit 0 (0x01)
             if (dshot_enable_mask & bit_to_check) {
                 dshot_extended_telemetry = index_to_check;
+                found = 1;
                 break;
             }
+        }
+
+        if(!found) {
+            // disable telemetry
+            dshot_extended_telemetry = DSHOT_EXT_TEL_INDEX_OFF;
         }
     }
 }

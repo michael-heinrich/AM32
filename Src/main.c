@@ -1465,6 +1465,7 @@ void processDshot()
     }
     if (compute_dshot_flag == 2) {
         make_dshot_package(e_com_time);
+        // make_dshot_package(degrees_celsius); // we are more interested in the temperature than the e_com_time
         compute_dshot_flag = 0;
         return;
     }
@@ -1882,33 +1883,13 @@ if(zero_crosses < 5){
 
         if (tenkhzcounter > LOOP_FREQUENCY_HZ) { // 1s sample interval 10000
             consumed_current += (actual_current << 16) / 360;
-            /*
-            switch (dshot_extended_telemetry) {
-
-            case 1:
-                send_extended_dshot = 0b0010 << 8 | degrees_celsius;
-                dshot_extended_telemetry = 2;
-                break;
-            case 2:
-                send_extended_dshot = 0b0110 << 8 | (uint8_t)actual_current / 50;
-                dshot_extended_telemetry = 3;
-                break;
-            case 3:
-                send_extended_dshot = 0b0100 << 8 | (uint8_t)(battery_voltage / 25);
-                dshot_extended_telemetry = 1;
-                break;
-            }
-            */
+            
             tenkhzcounter = 0;
         }
 
-
-        switch(dshot_extended_telemetry) {
+        if(tenkhzcounter % (LOOP_FREQUENCY_HZ / 10) == 0) { // 10 Hz
+            switch(dshot_extended_telemetry) {
             case DSHOT_EXT_TEL_INDEX_OFF:
-                send_extended_dshot = 0;
-                break;
-            
-            case DSHOT_EXT_TEL_INDEX_ERPM:
                 send_extended_dshot = 0;
                 break;
 
@@ -1933,8 +1914,8 @@ if(zero_crosses < 5){
             default:
                 send_extended_dshot = 0;
                 break;
+            }
         }
-
 
 
 
