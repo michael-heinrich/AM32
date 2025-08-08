@@ -380,6 +380,7 @@ char cell_count = 0;
 char brushed_direction_set = 0;
 
 uint16_t tenkhzcounter = 0;
+uint16_t telem_counter_one_khz = 0;
 int32_t consumed_current = 0;
 int32_t smoothed_raw_current = 0;
 int16_t actual_current = 0;
@@ -1384,6 +1385,44 @@ void tenKhzRoutine()
                     speedPid.integral = 0;
                 }
             }
+
+
+            // update dshot telemetry
+            telem_counter_one_khz++;
+
+            if(telem_counter_one_khz > 100) {
+                telem_counter_one_khz = 0;
+                // 10 Hz
+                switch(dshot_extended_telemetry) {
+                case DSHOT_EXT_TEL_INDEX_OFF:
+                    send_extended_dshot = 0;
+                    break;
+
+                case DSHOT_EXT_TEL_INDEX_TEMPERATURE:
+                    send_extended_dshot = DSHOT_EXT_TEL_KEY_TEMPERATURE | degrees_celsius;
+                    break;
+
+                case DSHOT_EXT_TEL_INDEX_BATTERY_VOLTAGE:
+                    // battery voltage is in volts * 100, divided by 25 to get volts * 4 (0.25V per unit)
+                    send_extended_dshot = DSHOT_EXT_TEL_KEY_BATTERY_VOLTAGE | (uint8_t)(battery_voltage / 25);
+                    break;
+
+                case DSHOT_EXT_TEL_INDEX_CURRENT:
+                    // current is in amps * 100, divided by 50 to get amps * 2 (0.5A per unit)
+                    send_extended_dshot = DSHOT_EXT_TEL_KEY_CURRENT | (uint8_t)(actual_current / 50);
+                    break;
+
+                case DSHOT_EXT_TEL_INDEX_DBG1:
+                case DSHOT_EXT_TEL_INDEX_DBG2:
+                case DSHOT_EXT_TEL_INDEX_DBG3:
+                case DSHOT_EXT_TEL_INDEX_EVT:
+                default:
+                    send_extended_dshot = 0;
+                    break;
+                }
+            }
+
+
         }
         if (tenkhzcounter % ramp_divider == 0) {
 #ifdef VOLTAGE_BASED_RAMP
@@ -1885,36 +1924,6 @@ if(zero_crosses < 5){
             consumed_current += (actual_current << 16) / 360;
             
             tenkhzcounter = 0;
-        }
-
-        if(tenkhzcounter % (LOOP_FREQUENCY_HZ / 10) == 0) { // 10 Hz
-            switch(dshot_extended_telemetry) {
-            case DSHOT_EXT_TEL_INDEX_OFF:
-                send_extended_dshot = 0;
-                break;
-
-            case DSHOT_EXT_TEL_INDEX_TEMPERATURE:
-                send_extended_dshot = DSHOT_EXT_TEL_KEY_TEMPERATURE | degrees_celsius;
-                break;
-
-            case DSHOT_EXT_TEL_INDEX_BATTERY_VOLTAGE:
-                // battery voltage is in volts * 100, divided by 25 to get volts * 4 (0.25V per unit)
-                send_extended_dshot = DSHOT_EXT_TEL_KEY_BATTERY_VOLTAGE | (uint8_t)(battery_voltage / 25);
-                break;
-
-            case DSHOT_EXT_TEL_INDEX_CURRENT:
-                // current is in amps * 100, divided by 50 to get amps * 2 (0.5A per unit)
-                send_extended_dshot = DSHOT_EXT_TEL_KEY_CURRENT | (uint8_t)(actual_current / 50);
-                break;
-
-            case DSHOT_EXT_TEL_INDEX_DBG1:
-            case DSHOT_EXT_TEL_INDEX_DBG2:
-            case DSHOT_EXT_TEL_INDEX_DBG3:
-            case DSHOT_EXT_TEL_INDEX_EVT:
-            default:
-                send_extended_dshot = 0;
-                break;
-            }
         }
 
 

@@ -40,7 +40,12 @@ uint16_t dshot_frametime;
 uint16_t dshot_goodcounts;
 uint16_t dshot_badcounts;
 char dshot_extended_telemetry = 0;
-uint16_t dshot_enable_mask = 0;
+
+// Enable the most widely supported extended telemetry features by default.
+uint16_t dshot_enable_mask = DSHOT_EXT_TEL_ENABLE_TEMPERATURE_BM |
+                            DSHOT_EXT_TEL_ENABLE_BATTERY_VOLTAGE_BM |
+                            DSHOT_EXT_TEL_ENABLE_CURRENT_BM;
+                            
 uint16_t send_extended_dshot = 0;
 uint16_t processtime = 0;
 uint16_t halfpulsetime = 0;
@@ -289,7 +294,7 @@ void make_dshot_package(uint16_t com_time)
     gcr[buffer_padding] = 0;
 #endif
 
-    if (EDT_ARMED) {
+    if (EDT_ARMED && dshot_enable_mask != 0) {
         // if EDT_ARMED is set, we select the next telemetry data to be sent
         uint8_t found = 0;
         for(uint8_t i = 0; i < DSHOT_EXT_TEL_INDEX_EVT; i++) {
