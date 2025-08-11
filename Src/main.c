@@ -1392,6 +1392,7 @@ void tenKhzRoutine()
 
             if(telem_counter_one_khz > 100) {
                 telem_counter_one_khz = 0;
+                __disable_irq();
                 // 10 Hz
                 switch(dshot_extended_telemetry) {
                 case DSHOT_EXT_TEL_INDEX_OFF:
@@ -1420,6 +1421,7 @@ void tenKhzRoutine()
                     send_extended_dshot = 0;
                     break;
                 }
+                __enable_irq();
             }
 
 
@@ -1504,7 +1506,6 @@ void processDshot()
     }
     if (compute_dshot_flag == 2) {
         make_dshot_package(e_com_time);
-        // make_dshot_package(degrees_celsius); // we are more interested in the temperature than the e_com_time
         compute_dshot_flag = 0;
         return;
     }

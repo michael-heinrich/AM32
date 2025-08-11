@@ -39,14 +39,14 @@ uint32_t gcr[37] = { 0 };
 uint16_t dshot_frametime;
 uint16_t dshot_goodcounts;
 uint16_t dshot_badcounts;
-char dshot_extended_telemetry = 0;
+volatile char dshot_extended_telemetry = 0;
+volatile uint16_t send_extended_dshot = 0;
 
 // Enable the most widely supported extended telemetry features by default.
 uint16_t dshot_enable_mask = DSHOT_EXT_TEL_ENABLE_TEMPERATURE_BM |
                             DSHOT_EXT_TEL_ENABLE_BATTERY_VOLTAGE_BM |
                             DSHOT_EXT_TEL_ENABLE_CURRENT_BM;
                             
-uint16_t send_extended_dshot = 0;
 uint16_t processtime = 0;
 uint16_t halfpulsetime = 0;
 
@@ -297,12 +297,21 @@ void make_dshot_package(uint16_t com_time)
     if (EDT_ARMED && dshot_enable_mask != 0) {
         // if EDT_ARMED is set, we select the next telemetry data to be sent
         uint8_t found = 0;
+
+        if(dshot_extended_telemetry == 0)
+        {
+            // if it was disabled, pretend we just sent temperature
+            dshot_extended_telemetry = DSHOT_EXT_TEL_INDEX_TEMPERATURE;
+        }
+
         for(uint8_t i = 0; i < DSHOT_EXT_TEL_INDEX_EVT; i++) {
-            
-            uint8_t index_to_check = ((i + dshot_extended_telemetry + 1) % DSHOT_EXT_TEL_INDEX_EVT) + 1; // +1 because we start at 1
-            uint8_t bit_to_check = (1 << (index_to_check - 1)); // -1 because we start at 1, so index 1 is bit 0 (0x01)
+
+            uint8_t current_bp = dshot_extended_telemetry - 1; // we have ensured that dshot_extended_telemetry is >= 1
+            uint8_t next_bp = (current_bp + i + 1) % DSHOT_EXT_TEL_INDEX_EVT;
+            uint8_t bit_to_check = 1 << next_bp; // bit to check in the dshot_enable_mask
+
             if (dshot_enable_mask & bit_to_check) {
-                dshot_extended_telemetry = index_to_check;
+                dshot_extended_telemetry = next_bp + 1; // indices start at 1, bp at 0.
                 found = 1;
                 break;
             }

@@ -26,14 +26,10 @@ extern uint8_t last_dshot_command;
 extern uint32_t commutation_interval;
 
 // index of the next telemetry data to be sent or zero for default ERPM telemetry
-extern char dshot_extended_telemetry;
+extern volatile char dshot_extended_telemetry;
 
 // buffer for the dshot data to be sent
-extern uint16_t send_extended_dshot;
-
-// Bitmask for the extended telemetry data to be sent
-extern uint16_t dshot_enable_mask;
-
+extern volatile uint16_t send_extended_dshot;
 
 // In "OFF" mode, only the erpm telemetry is sent.
 // In all other modes, the telemetry cycles through all available telemetry data.
