@@ -39,8 +39,17 @@ uint32_t gcr[37] = { 0 };
 uint16_t dshot_frametime;
 uint16_t dshot_goodcounts;
 uint16_t dshot_badcounts;
+
+// PX4 uses only one DMA channel in round robin mode for the four DSHOT ESCs,
+// which means that we need to send the DSHOT data four times to be sure
+// that it will be received.
+#define DSHOT_REQUIRED_RESENDS 4
+
+// cross-interrupt communication
 volatile char dshot_extended_telemetry = 0;
+volatile char dshot_extended_send_count = 0;
 volatile uint16_t send_extended_dshot = 0;
+
 
 // Enable the most widely supported extended telemetry features by default.
 uint16_t dshot_enable_mask = DSHOT_EXT_TEL_ENABLE_TEMPERATURE_BM |
@@ -233,7 +242,12 @@ void make_dshot_package(uint16_t com_time)
 {
     if (EDT_ARMED && send_extended_dshot > 0) {
         dshot_full_number = send_extended_dshot;
-        send_extended_dshot = 0;
+        dshot_extended_send_count++;
+
+        if(dshot_extended_send_count >= DSHOT_REQUIRED_RESENDS) {
+            dshot_extended_send_count = 0;
+            send_extended_dshot = 0; // reset payload after it was sent for the required resends
+        }
     } else {
         if (!running) {
             com_time = 65535;
